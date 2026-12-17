@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labware Nest Compliance · SBS Nest Studio</title><meta name="description" content="Compare three PET-CF flexures for 35–150 g SBS labware. Explore roll, pitch, corner sensors, the decision matrix and downloadable study data."><link rel="stylesheet" href="studio.css">
+<script defer src="geometry.js"></script><script defer src="meshes.js"></script><script defer src="mechanics.js"></script><script defer src="capacitive.js"></script><script defer src="payload.js"></script><script defer src="decision.js"></script><script defer src="view.min.js"></script><script defer src="studio.js"></script><script defer src="range-ui.js"></script><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f57b3'/%3E%3Cpath d='M4 10L16 4L28 10L16 16Z M4 16L16 22L28 16 M4 22L16 28L28 22' stroke='white' fill='none' stroke-width='2'/%3E%3C/svg%3E"></head>
+<body>
+<header><div class="wrap head"><a class="brand" href="#studio"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-width="2.4"><path d="M2 10 16 3 30 10 16 17Z" stroke="#2361dc"/><path d="M2 16 16 23 30 16M2 22 16 29 30 22" stroke="#142f55"/></svg>SBS Nest Studio</a>
+<nav><a href="#studio">Simulator</a><a href="#compare">Comparison</a><a href="#matrix">35–150 g matrix</a><a href="#files">Data &amp; reports</a></nav><a class="report" href="compact6_research.html">Research ↗</a></div></header>
+<main class="wrap" id="studio">
+<div class="headline"><div><div class="kicker">06.1 &nbsp; / &nbsp; HANDOFF MECHANISMS</div><h1>Compact roll &amp; pitch compliance</h1></div><div class="meta">Bambu PET-CF &nbsp; · &nbsp; 0.4 mm hardened nozzle<br>±2.5° per axis &nbsp; · &nbsp; 35–150 g labware</div></div>
+<div id="choices" class="choices"></div>
+<div id="error" hidden role="alert"></div>
+<div class="workspace">
+<section class="panel viewer" id="viewer">
+<div class="modes toolbar"><div class="btns"><button data-mode="joint">Flexure</button><button data-mode="full">Handoff</button><button data-mode="split">Exploded</button><button data-mode="pad">Sensor</button></div><div class="btns"><button id="fit">Fit</button><button id="wide">Expand</button><button id="save">PNG</button></div></div>
+<div id="scene"><div hidden id="outOfRange"></div><svg id="overlay" width="100%" height="100%" aria-hidden="true"></svg></div>
+<div class="row viewfoot"><strong id="picked">Select a region for its name</strong><span>Drag to orbit · Wheel to zoom · Right-drag to pan</span></div>
+<div class="toolbar camera"><div class="btns" id="angles"></div><div class="btns"><label><input id="tags" type="checkbox" checked> Tags</label><label><input id="grid" type="checkbox"> Grid</label><label><input id="wire" type="checkbox"> Wire</label><label id="hidelabel" hidden><input id="hide" type="checkbox"> Hide plate</label></div></div>
+<div class="timeline"><div class="row"><div class="btns"><button class="primary" id="play">▶ Play handoff</button><button id="reset">Raise</button><button id="hold">Hold</button><button id="release">Release</button></div><b id="phase"></b></div>
+<input type="range" min="0" max="100" step="1" id="step" value="99" aria-label="Handoff sequence"><div class="row captions"><span>Raised</span><span>Touch</span><span>Weight transfer</span><span>Release</span></div></div>
+</section>
+<aside class="panel controls">
+<div class="row"><h2>Placement</h2><button class="text" id="defaults">Reset inputs</button></div>
+<div class="slider"><label for="roll">Roll · X</label><output id="rollOut"></output><input type="range" id="roll" min="-2.5" max="2.5" step=".1" value="2.5"></div>
+<div class="slider"><label for="pitch">Pitch · Y</label><output id="pitchOut"></output><input type="range" id="pitch" min="-2.5" max="2.5" step=".1" value="2.5"></div>
+<div class="row"><label for="mass">Labware</label><div class="btns"><button data-mass="35">35 g</button><button data-mass="100">100 g</button><button data-mass="150">150 g</button><input id="mass" title="Study range 35 to 150 g" type="number" min="35" max="150" value="35" aria-label="Custom mass in grams"></div></div>
+<div class="slider"><label for="cg">Payload CG above seat</label><output id="cgOut"></output><input type="range" id="cg" min="0" max="25" step=".5" value="7"></div>
+<div class="slider"><label for="warp">C1 corner lift</label><output id="warpOut"></output><input type="range" id="warp" min="0" max=".5" step=".005" value="0"></div>
+<label>Stiffness sensitivity<select id="E"><option value="4730">4.73 GPa · XY proxy</option><option value="2160">2.16 GPa · Z proxy</option></select></label>
+<label id="stretchrow">B only · Spoke response<select id="stretch"><option value="1">Bending + stretch estimate</option><option value="0">Linear bending + torsion only</option></select></label>
+<div class="slider" id="friction" hidden><label for="mu">Crown friction screen · μ</label><output id="muOut"></output><input type="range" id="mu" min="0" max=".5" step=".01" value=".2"></div>
+<div class="readout"><div class="kicker">NEST RESPONSE</div><div class="metrics" id="response"></div><div id="hint"></div></div>
+<div class="row"><b>Corner loads</b><span class="sub">mN · incl. leaf</span></div><div id="minipads"></div>
+<div id="status" role="status"></div>
+</aside></div>
+<section class="panel section" id="detail"><div class="row"><h2 id="current"></h2><a href="engineering.html">Equations &amp; print notes ↗</a></div>
+<div class="detailgrid"><div><div id="explain"></div><p id="risk" class="note"></p><div id="quick" class="btns"></div></div>
+<div><div class="row"><b>Four pads · One FDC1004</b><select id="fault" aria-label="C1 electrical fault"><option value="none">No fault</option><option value="stuckDown">C1 stuck down</option><option value="disconnected">C1 missing</option></select></div>
+<div class="scroll"><table><thead><tr><th>Inspect</th><th>Travel</th><th>Ideal pF</th><th>Stop mN</th><th>Signal</th></tr></thead><tbody id="channels"></tbody></table></div>
+<div class="row"><button id="empty">Run empty check</button><span id="emptyresult"></span></div>
+<p class="sub">Travel ≥ 0.27 mm flags near-seat. A pad can trigger before its hard stop carries load. Final indication also requires release, a passed simulated empty check and positive load on all four stops. No dwell or electrical noise model.</p></div></div></section>
+<section class="panel section" id="compare"><div class="row"><h2>Three mechanisms under the same load</h2><button id="export">Save current results</button></div>
+<p id="conditions"></p>
+<div class="row"><div class="btns"><button id="show3">Compare 3D at equal scale</button><button id="syncfit" hidden>Reset cameras</button></div><label class="sub">Section error for all three &nbsp; <select id="delta"><option value="0">Nominal</option><option value="-0.05">−0.05 mm</option><option value="0.05">+0.05 mm</option></select></label></div>
+<div id="mini" hidden></div><p id="tol" class="sub"></p><div class="scroll"><table><thead><tr><th>Design</th><th>Joint mm</th><th>Area saved</th><th>Height¹</th><th>Growth²</th><th>Moving nest</th><th>Full weight</th><th>Loaded ratio</th><th>Initial rate</th><th>Gravity sag</th><th>Min. stop</th></tr></thead><tbody id="results"></tbody></table></div>
+<p class="sub">¹ Overall neutral hardware height. ² Largest sampled sum of positive L/W/H changes from the original 161.5 × 100 × 24 mm STEP. Joint area is compared with V5's 78 × 80 mm. The common upper remains 138.5 × 100 mm. B assumes a rigid closed crown contact. Its friction estimate is separate from the ideal motion. A vertical C post loads layer interfaces, so start with the lower Z sensitivity for that print orientation.</p>
+<p class="note">No built-in angle stops. Protect the prototype against overload. Each pose is a static calculation. The plate is an illustrative envelope. The four virtual contact points carry the corner lift input. Plate warp, guide friction, overtravel, impact and gripper clearance need physical validation. The payload is centered in XY. The initial CG height is 7 mm above the seat. Each joint carries the moving nest in addition to the 35–150 g payload. No released pose is shown when near-level restoring stiffness is nonpositive or the pose falls outside the sampled range.</p></section>
+<section class="panel section" id="matrix"><div class="row"><div><div class="kicker">PAYLOAD STUDY &nbsp; / &nbsp; REV 6.1</div><h2>35–150 g decision matrix</h2></div><a href="payload.html">Calculation notes ↗</a></div>
+<p>Start with A for a prototype. C predicts the smallest vertical sag, but its single neck needs testing. At 150 g, B can still seat all four corners while returning 1.43° off level in the lower-stiffness model.</p>
+<div id="dutyCards"></div>
+<div class="rangeChart"><div><div class="row"><b>Return to level as payload increases</b><span class="sub">Lower modulus · nominal sections · 7 mm CG</span></div>
+<svg id="ratioCurve" viewBox="0 0 580 242" role="img" aria-label="Stiffness divided by gravitational overturning coefficient for four mechanisms as payload rises from 35 to 150 grams"></svg>
+<div class="row"><label for="marker">Inspect mass</label><input id="marker" type="range" min="35" max="150" value="150"><output id="markerOut">150 g</output></div></div>
+<div><div id="markerResults"></div><p class="sub">The ratio is initial angular stiffness divided by the gravity coefficient. A value of 1 means zero near-level restoring margin. The dashed line at 1.5 is an engineering target. It is independent of yield strength.</p>
+<button class="primary" id="applyMass">Inspect in simulator</button></div></div>
+<div class="scroll"><table><thead><tr><th>Design</th><th>35 g min. stop</th><th>150 g min. stop</th><th>150 g total</th><th>Sag XY / Z</th><th>150 g ratio XY / Z</th><th>Return error Z</th></tr></thead><tbody id="dutyData"></tbody></table></div>
+<p class="sub">Minimum stop loads are calculated while held, across both moduli and all four ±2.5° diagonals. Sag and the largest single-axis released error are at 150 g. B assumes rigid crown contact and zero friction. The 7,424 calculations cover 116 masses for A, B, C and V5. They exclude safety qualification, contact wear and creep.</p>
+<div class="row"><h2>Weight the 11 options</h2><div class="btns"><button id="oldWeights">Original criteria</button><button id="weightsreset">Restore range weights</button></div></div>
+<p>By default, the operating range gets 25% of the decision. The earlier 35 g criterion retains 6% for low-force handling. Adjust weights below. These scores use fixed nominal designs and are independent of the live simulation inputs.</p>
+<div id="weights"></div><div id="ranknote"></div>
+<div class="scroll"><table id="rankTable"><thead></thead><tbody></tbody></table></div>
+<p class="sub">* Approximate concept packaging targets in mm. Only A, B, C and V5 have project CAD. Parts count includes the nest and mounting mechanism, excluding sensor leaves, hardware and electronics. Scores use normalized weights. Unsized options show a score interval with the range rating varied from 1 to 5. They are unranked until sized. The commercial RCC fails the angle requirement regardless of score. <a href="payload.html">Read scoring rules and sensitivity</a> · <a href="matrix.csv">Matrix CSV</a> · <a href="range.csv">116 masses</a> · <a href="range_endpoints.csv">Endpoint details</a> · <a href="range_sensitivity.csv">Sensitivity</a></p></section>
+<section class="panel section" id="files"><div class="row"><h2>Data &amp; reports</h2><a href="compact6_research.html">Research ↗</a></div><p>Explore the 35–150 g study and the assumptions behind the four corner readings. Download the calculations as CSV files.</p><div class="btns bottom"><a href="payload.html">Load calculations</a><a href="engineering.html">Mechanism details</a><a href="capacitive_sensor_model.html">Sensor model</a><a href="matrix.csv" download>Decision matrix</a><a href="range.csv" download>Load sweep</a><a href="range_endpoints.csv" download>Corner forces</a><a href="range_sensitivity.csv" download>Sensitivity cases</a></div></section>
+<footer>Engineering study · Revision 6.1 · Beam estimates and quasi-static contact · No new solid FEA or service-life rating</footer>
+</main></body></html>
+
+
