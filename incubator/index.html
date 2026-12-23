@@ -348,7 +348,7 @@ section[id] { scroll-margin-top: 13px; }
           <li>Timestamps are displayed as recorded. The exports provide no timezone offset. Date filters include both endpoints and elapsed time starts at the earliest reading in the analysis window.</li>
           <li>At duplicate timestamps, the last valid value for each metric is kept. Blank and invalid cells are omitted from that metric. Valid measurements are retained, including low startup readings.</li>
           <li>Min, max, mean, percentiles and standard deviation use valid samples. Percentiles use linear interpolation and standard deviation uses the sample definition. The top temperature and RH percentages pool valid readings from selected sensors. Joint results require both metrics. All-sensor attainment requires every selected sensor to have both values at the same timestamp.</li>
-          <li>After settling starts at the earliest timestamp in the recordings where all selected sensors had a reading at or above both limits. The bars, per-sensor statistics and sensor agreement use that timestamp and later readings within the selected dates, including any later excursions. Choose Full window to include earlier samples. The summary cards, profiles, daily chart and excursions use the selected dates.</li>
+          <li>After settling starts at the earliest timestamp in the recordings where all selected sensors had a reading at or above both limits. The bars, per-sensor statistics and sensor agreement use that timestamp and later readings within the selected dates, including any later excursions. The comparison uses the full selected dates if the sensors never reached both limits together or first reached them after those dates. Choose Full window to include earlier samples. The summary cards, profiles, daily chart and excursions use the selected dates.</li>
           <li>A gap is greater than 1.5 times the sensor’s median interval across the full file. Duration carries the earlier reading forward only between adjacent valid readings within that gap limit. Missing readings, recording gaps and the last reading contribute no estimated time beyond the available observations. Excursion boundaries are open when a gap, a missing reading or the window edge obscures the start or recovery.</li>
           <li>Chart zoom changes the view. The window controls change the statistics and all charts. Daily percentages use the file’s calendar dates and count only paired readings in the chosen window.</li>
         </ul>
@@ -1496,22 +1496,24 @@ function createPlacementMap() {
     const fullWindow = byId('comparison-window').value === 'full';
     const sensors = state.summaries.map(summary=>summary.sensor);
     const first = fullWindow ? null : Monitor.firstJointAttainment(sensors,state.limits);
-    if (fullWindow || (first !== null && first <= state.from)) state.comparison = state.summaries;
-    else if (first !== null && first <= state.to) state.comparison = sensors.map(sensor=>Monitor.analyzeSensor(sensor,first,state.to,state.limits));
-    else state.comparison = [];
+    const useSettledPeriod = first !== null && first <= state.to;
+    const period = useSettledPeriod ? 'After settling' : 'Full window';
+    state.comparison = useSettledPeriod && first > state.from
+      ? sensors.map(sensor=>Monitor.analyzeSensor(sensor,first,state.to,state.limits))
+      : state.summaries;
 
     const show = state.comparison.some(summary=>summary.validRows);
     byId('comparison-results').hidden = !show;
     byId('agreement').hidden = !show;
     const status = byId('comparison-status');
     if (fullWindow) status.textContent = 'The comparison includes all valid readings within the selected dates.';
-    else if (first === null) status.textContent = 'The selected sensors have no shared timestamp at or above both limits. Choose Full window to compare the available readings.';
-    else if (first > state.to) status.textContent = `The selected window ends before all sensors first met both limits at ${stamp(first)}. Choose Full window or extend the dates.`;
+    else if (first === null) status.textContent = 'Showing the full selected date window. The selected sensors have no shared timestamp at or above both limits.';
+    else if (first > state.to) status.textContent = `Showing the full selected date window. All selected sensors first met both limits at ${stamp(first)}, after this window.`;
     else {
       const comparisonStart = first < state.from ? stamp(state.from) : 'that point';
       status.textContent = `All selected sensors first met both limits at ${stamp(first)}. The comparison starts at ${comparisonStart} and includes later dips in the selected window.`;
     }
-    drawPlacement(state.comparison);
+    drawPlacement(state.comparison,period);
     if (!show) return;
     drawBars(state.comparison,'t','temp-bars');
     drawBars(state.comparison,'rh','rh-bars');
@@ -1519,8 +1521,7 @@ function createPlacementMap() {
     drawPairs(true);
   }
 
-  function drawPlacement(comparison) {
-    const period = byId('comparison-window').selectedOptions[0].text;
+  function drawPlacement(comparison, period = byId('comparison-window').selectedOptions[0].text) {
     placement.update(state.sensors,comparison,period);
   }
 
