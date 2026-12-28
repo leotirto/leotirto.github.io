@@ -72,7 +72,7 @@ function route(){
     return;
   }
   stories.forEach((s,i)=>s.hidden=i!==idx);
-  $('#counter').textContent='Project '+String(idx+1).padStart(2,'0')+' / 0'+stories.length;
+  $('#counter').textContent='Project '+String(idx+1).padStart(2,'0')+' / '+String(stories.length).padStart(2,'0');
   dialog.setAttribute('aria-labelledby',stories[idx].querySelector('h2').id);
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
@@ -215,4 +215,25 @@ play.onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopReplay()});
 route();
+
+
+all('.cite').forEach(button=>{
+  const box=button.closest('.paper').querySelector('textarea');
+  let timer;
+  button.setAttribute('aria-live','polite');
+  button.addEventListener('click',async()=>{
+    clearTimeout(timer);
+    if(!box.hidden){box.hidden=true;button.textContent='Copy citation';return}
+    try{
+      await navigator.clipboard.writeText(button.dataset.citation);
+      button.textContent='Citation copied';
+      timer=setTimeout(()=>button.textContent='Copy citation',2400);
+    }catch{
+      box.value=button.dataset.citation;
+      box.hidden=false;
+      button.textContent='Hide citation';
+      box.focus();box.select();
+    }
+  });
+});
 

@@ -341,3 +341,87 @@ dialog::backdrop{background:rgba(5,14,30,.6);backdrop-filter:blur(6px)}
  *,*::before,*::after{transition:none!important;animation:none!important}
 }
 
+
+/* Compact project list and research records */
+.visual:is(.forming,.lagori) img,.illustration:is(.forming,.lagori) img{filter:drop-shadow(0 12px 12px #243e6e30)}
+.meta{flex-wrap:wrap}
+.archive{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(32px,4vw,72px);margin-top:30px}
+.archive:not(:has(.compact:not([hidden]))){display:none}
+.project.compact{display:grid;grid-template-columns:26% 1fr;align-items:center;gap:clamp(16px,1.8vw,32px);padding:25px 0}
+.compact .visual{aspect-ratio:1.35}
+.compact .meta{margin:0 0 8px}
+.compact h3{font-size:clamp(18px,1.45vw,25px)}
+.compact h3 svg{width:19px;height:19px}
+.compact p{font-size:14.5px;margin:8px 0 0;line-height:1.55}
+.story-source{color:var(--blue);font-weight:700;font-size:14px;margin-top:18px}
+#publications{padding-top:22px}
+.records{margin-top:42px;border-top:1px solid var(--ink)}
+.record{display:grid;grid-template-columns:24% minmax(0,1fr);border-bottom:1px solid var(--rule);padding:38px 0 32px;gap:4%}
+.record:last-child{border-bottom:0;padding-bottom:0}
+.type{font:14px/1.6 Mono,monospace;color:var(--slate)}
+.type span{display:block;font:700 30px/1.12 Inter,sans-serif;letter-spacing:-.05em;color:var(--blue);margin-bottom:9px}
+.paper{max-width:880px}
+.paper h3{line-height:1.26;text-wrap:pretty}
+.paper h3 a{display:inline}
+.paper h3 a:hover{color:var(--blue)}
+.byline,.venue{font-size:14px;line-height:1.6}
+.byline{margin-top:14px}
+.venue{color:var(--slate);margin-top:3px}
+.doi{font:13px/1.5 Mono,monospace;color:var(--blue);margin-top:6px;display:inline-block;overflow-wrap:anywhere}
+.doi .icon{display:inline;vertical-align:-.2em}
+.abstract{line-height:1.65;letter-spacing:-.01em;color:var(--copy);margin:17px 0 10px;max-width:78ch}
+.sources{display:flex;align-items:center;gap:0 26px;flex-wrap:wrap}
+.sources a,.cite{font-size:14px;font-weight:700;min-height:40px;color:var(--blue)}
+.cite{color:var(--slate)}
+.paper textarea{font:14px/1.5 Inter,sans-serif;width:100%;border:1px solid var(--rule);background:var(--paper);border-radius:5px;min-height:10em;padding:12px;resize:vertical}
+.sources a:hover,.cite:hover,.story-source:hover,.doi:hover{text-decoration:underline;text-underline-offset:4px}
+@media(min-width:1051px){
+ .skills{grid-template-columns:repeat(3,1fr);row-gap:48px}
+ .event{grid-template-columns:28% 1fr;padding-block:26px}
+ .event:first-child{padding-top:5px}
+ .event>span{max-width:13ch;line-height:1.6;margin:2px 12px 0 0}
+}
+@media(max-width:1050px){
+ .archive{grid-template-columns:minmax(0,1fr);margin-top:12px}
+ .project.compact{grid-template-columns:21% 1fr;gap:24px}
+ .compact .visual{aspect-ratio:1.55}
+ .compact h3{font-size:21px}
+ .record{grid-template-columns:23% minmax(0,1fr)}
+}
+@media(min-width:761px) and (max-width:930px){
+ .bar,nav{gap:14px}
+ .brand{gap:7px;font-size:18px}
+ .brand img{width:34px}
+ .utility .studio-link{padding:0 11px}
+ nav a,.utility .studio-link{font-size:13.5px}
+}
+@media(max-width:760px){
+ #publications{padding-top:12px}
+ .records{margin-top:30px}
+ .record{display:block;padding:27px 0}
+ .type{display:flex;align-items:center;gap:13px;font-size:13px;margin-bottom:14px}
+ .type span{font-size:20px;margin:0}
+ .sources{gap:0 20px}
+ .project.compact{grid-template-columns:27% 1fr;gap:17px}
+ .compact .visual{aspect-ratio:1.28}
+ .compact h3{font-size:19px}
+}
+@media(max-width:600px){
+ .project.compact{align-items:start;padding-block:22px;grid-template-columns:26% 1fr;gap:13px}
+ .compact .visual{aspect-ratio:1.16}
+ .compact .meta{font-size:10px;gap:4px;margin-top:1px}
+ .compact .meta span+span:before{margin-right:4px}
+ .compact h3{font-size:18px}
+ .compact p{font-size:14px}
+ .filters{display:grid;grid-template-columns:auto auto auto;gap:5px 18px}
+ .filters button,.filters [data-filter]:before{font-size:13.5px}
+ .filters button{justify-self:start}
+ .filters [data-filter=mechanical],.filters [data-filter=analytics]{font-size:0}
+ .abstract{font-size:15px}
+ .sources{gap:0 14px}
+ .sources a,.cite{font-size:13px;gap:5px}
+ .paper h3{font-size:20px}
+ .doi{font-size:12px}
+ .story .meta{line-height:1.55}
+}
+
