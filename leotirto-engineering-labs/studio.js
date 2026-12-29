@@ -3,8 +3,8 @@ export function initStudio(canvas,previewPart=null) {
   const ctx = canvas.getContext('2d');
   const {sin,cos,PI,abs,max,min,round,sqrt} = Math;
   const tau=2*PI;
-  const blue=[27,78,222], alu=[193,204,222], steel=[103,119,144],
-        black=[36,43,56], dark=[47,65,91], white=[224,231,240];
+  const enamel=[240,90,24], alu=[207,206,204], steel=[120,118,116],
+        black=[36,35,34], dark=[65,63,61], white=[233,232,230];
   let part, tris=[], offset=[0,0,0], yaw,pitch,roll,zoom,sep=0;
   let vertices, indices, projected;
   function indexGeometry(){
@@ -77,7 +77,7 @@ export function initStudio(canvas,previewPart=null) {
   function wheel(){
     for(const side of [-1,1]){
       offset=[0,0,side*1.65];
-      ring(0,0,.73*side,.45,1.87,.19,side>0?blue:steel,80);
+      ring(0,0,.73*side,.45,1.87,.19,side>0?enamel:steel,80);
       ring(0,0,.84*side,1.47,1.59,.04,alu,72);
       ring(0,0,.86*side,.43,.83,.15,steel);
       ring(0,0,side,.36,.59,.32,alu);
@@ -120,7 +120,7 @@ export function initStudio(canvas,previewPart=null) {
         box(i*1.15,j*2.013,.198,.78,.09,.016,steel);
       }
     }
-    offset=[0,0,0];frame(1.91,1.52,.37,.34,blue);
+    offset=[0,0,0];frame(1.91,1.52,.37,.34,enamel);
     for(const i of [-1,1]){
       box(i*2.04,0,0,.77,.23,.154,white);
       box(0,i*1.005,0,.24,.79,.15,steel);
@@ -137,14 +137,14 @@ export function initStudio(canvas,previewPart=null) {
       });
       extrude(pts,0,.62,white);
     }
-    offset=[0,.53,.9];ring(0,.32,.39,.5,1.54,.15,blue,64);
-    ring(0,.32,.47,.88,1.33,.05,blue);
+    offset=[0,.53,.9];ring(0,.32,.39,.5,1.54,.15,enamel,64);
+    ring(0,.32,.47,.88,1.33,.05,enamel);
     for(let i=0;i<8;i++)bolt(1.1*cos(tau*i/8),.32+1.1*sin(tau*i/8),.5,.13);
     offset=[0,.53,1.8];ring(0,.32,.51,.41,.72,.31,steel);
     ring(0,.32,.7,.37,.53,.16,white);
     offset=[0,-.72,0];
     box(0,-2.04,0,8,.64,.75,steel);
-    box(0,-2.40,0,8,.105,.59,blue);
+    box(0,-2.40,0,8,.105,.59,enamel);
     for(let i=-7;i<=7;i++){
       const x=i*tau*1.87/22;
       extrude([[x-.19,-1.73],[x+.19,-1.73],[x+.073,-1.39],[x-.073,-1.39]],0,.734,alu);

@@ -130,7 +130,7 @@ function selectPart(id){
   $('#model-info').textContent=desc+' Concept model, not to scale.';
   if(selectModel)selectModel(id);
   if(!picture.hidden){
-    picture.src='assets/'+id+'.webp';
+    picture.src='assets/'+id+'.webp?v=6';
     picture.alt=$('[data-model="'+id+'"]').textContent+' illustration';
     $('#model-info').textContent=desc+' Showing a static preview because the 3D viewer could not load.';
   }
@@ -141,7 +141,7 @@ function openStudio(btn){
   studio.scrollTop=0;
   selectPart(btn.dataset.part);
   if(!importing){
-    importing=import('./studio.js?v=4').then(module=>{
+    importing=import('./studio.js?v=6').then(module=>{
       selectModel=module.initStudio(stage);
       selectPart(activeModel);
     }).catch(()=>{
@@ -169,7 +169,7 @@ function stopReplay(){
 function frameAt(t,surface=preview){
   const context=surface.getContext('2d');
   const sky=context.createLinearGradient(0,0,900,660);
-  sky.addColorStop(0,'#12357f');sky.addColorStop(1,'#091937');
+  sky.addColorStop(0,'#43352e');sky.addColorStop(1,'#161514');
   context.fillStyle=sky;context.fillRect(0,0,1000,660);
   function circle(x,y,r,fill,stroke){
     context.beginPath();context.arc(x,y,r,0,Math.PI*2);
@@ -177,14 +177,14 @@ function frameAt(t,surface=preview){
     if(stroke){context.strokeStyle=stroke;context.lineWidth=3;context.stroke()}
   }
   const liquid=context.createRadialGradient(500,318,0,500,330,277);
-  liquid.addColorStop(0,'#123b8b');liquid.addColorStop(.85,'#10265d');liquid.addColorStop(1,'#2458b9');
-  circle(500,330,294,null,'#3c68c0');circle(500,330,276,liquid,'#a0ceff');
+  liquid.addColorStop(0,'#35312e');liquid.addColorStop(.85,'#272523');liquid.addColorStop(1,'#8e370f');
+  circle(500,330,294,null,'#d96123');circle(500,330,276,liquid,'#ffbb89');
   const bytes=frames[t/10];
   for(let i=0;i<245;i++){
     const x=(bytes.charCodeAt(2*i)-127)/127,y=(bytes.charCodeAt(2*i+1)-127)/127;
-    circle(500+x*276,330+y*276,4+i%4,['#7af1ee','#a2e7ff','#67bfff'][i%3]);
+    circle(500+x*276,330+y*276,4+i%4,['#ffa05f','#ffd99c','#ff6e26'][i%3]);
   }
-  context.fillStyle='#cae7ff';context.font='22px Mono, monospace';
+  context.fillStyle='#ffe1bf';context.font='22px Mono, monospace';
   context.fillText('SIMULATION',42,62);context.fillText(t+' s',860,62);
   if(surface===preview){$('#replay output').textContent=t+' s';track.value=t}
 }
@@ -305,7 +305,7 @@ async function preparePreview(box){
     canvas.width=1000;canvas.height=660;
     draw=x=>frameAt(x,canvas);
   }else{
-    const {initStudio}=await import('./studio.js?v=4');
+    const {initStudio}=await import('./studio.js?v=6');
     let render;
     draw=x=>{
       render ||= initStudio(canvas,key);
