@@ -1,5 +1,5 @@
 // Standalone concept models in arbitrary display units. No CAD or external services.
-export function initStudio(canvas) {
+export function initStudio(canvas,previewPart=null) {
   const ctx = canvas.getContext('2d');
   const {sin,cos,PI,abs,max,min,round,sqrt} = Math;
   const tau=2*PI;
@@ -208,13 +208,23 @@ export function initStudio(canvas) {
       clearTimeout(timer);timer=setTimeout(()=>render(2),130);
     });
   }
-  const slider=document.querySelector('.model-controls input');
+  const slider=previewPart?{value:0}:document.querySelector('.model-controls input');
   function reset(){
     [yaw,pitch,roll]=part==='pinion'?[.12,-.56,.3]:part==='wheel'?[-.34,-.78,-.52]:[.08,-.86,-.49];
     zoom=1;sep=0;slider.value=0;draw();
   }
   function select(id) {
     part=id;tris=[];({wheel,pinion,gimbal})[id]();indexGeometry();reset();
+  }
+  if(previewPart){
+    select(previewPart);
+    const start=yaw,tilt=pitch;
+    return fraction=>{
+      sep=fraction;
+      yaw=start+.44*fraction;
+      pitch=tilt-.13*fraction;
+      draw();
+    };
   }
   let drag;
   canvas.onpointerdown=e=>{

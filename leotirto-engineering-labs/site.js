@@ -141,7 +141,7 @@ function openStudio(btn){
   studio.scrollTop=0;
   selectPart(btn.dataset.part);
   if(!importing){
-    importing=import('./studio.js?v=2').then(module=>{
+    importing=import('./studio.js?v=4').then(module=>{
       selectModel=module.initStudio(stage);
       selectPart(activeModel);
     }).catch(()=>{
@@ -166,8 +166,8 @@ function stopReplay(){
   play.classList.remove('playing');
   play.setAttribute('aria-label','Play simulation preview');
 }
-function frameAt(t){
-  const context=preview.getContext('2d');
+function frameAt(t,surface=preview){
+  const context=surface.getContext('2d');
   const sky=context.createLinearGradient(0,0,900,660);
   sky.addColorStop(0,'#12357f');sky.addColorStop(1,'#091937');
   context.fillStyle=sky;context.fillRect(0,0,1000,660);
@@ -186,7 +186,7 @@ function frameAt(t){
   }
   context.fillStyle='#cae7ff';context.font='22px Mono, monospace';
   context.fillText('SIMULATION',42,62);context.fillText(t+' s',860,62);
-  $('#replay output').textContent=t+' s';track.value=t;
+  if(surface===preview){$('#replay output').textContent=t+' s';track.value=t}
 }
 async function loadReplay(){
   if(frames)return;
@@ -236,4 +236,132 @@ all('.cite').forEach(button=>{
     }
   });
 });
+
+
+// The drawing and the hero image share one square coordinate space.
+const root=document.documentElement;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const redraw=$('#redraw');
+let introTimer;
+function finishIntro(){
+  clearTimeout(introTimer);
+  root.classList.remove('intro','opening');
+  redraw.lastElementChild.textContent='Replay';
+  redraw.setAttribute('aria-label','Replay humanoid drawing');
+}
+function drawHero(initial=false){
+  finishIntro();
+  if(motion.matches)return;
+  hidePins();
+  // Flush the previous animation so an immediate replay restarts all strokes.
+  void $('.sketch').getBoundingClientRect();
+  root.classList.add('intro');
+  if(initial)root.classList.add('opening');
+  redraw.lastElementChild.textContent='Skip';
+  redraw.setAttribute('aria-label','Skip humanoid drawing');
+  introTimer=setTimeout(finishIntro,4060);
+}
+redraw.onclick=()=>root.classList.contains('intro') ? finishIntro() : drawHero();
+redraw.hidden=motion.matches;
+if(root.classList.contains('intro'))drawHero(true);
+motion.addEventListener('change',()=>{
+  finishIntro();
+  redraw.hidden=motion.matches;
+});
+function progress(){
+  const distance=root.scrollHeight-innerHeight;
+  $('#reading').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(distance,1)))+')';
+}
+window.addEventListener('scroll',progress,{passive:true});
+window.addEventListener('resize',progress);
+filters.forEach(btn=>btn.addEventListener('click',progress));
+progress();
+
+if('IntersectionObserver' in window){
+  const enter=new IntersectionObserver(entries=>{
+    let delay=0;
+    for(const item of entries){
+      if(!item.isIntersecting)continue;
+      enter.unobserve(item.target);
+      if(motion.matches || item.boundingClientRect.top<50)continue;
+      const node=item.target;
+      node.style.setProperty('--delay',Math.min(180,delay)+'ms');
+      node.classList.add('rise');
+      delay+=64;
+      setTimeout(()=>node.classList.remove('rise'),900);
+    }
+  },{threshold:.025});
+  all('.section-top, .project, .record, .skill, .event, .contact-row').forEach(node=>enter.observe(node));
+}
+
+// Visitors can scrub the same models and simulation frames used by the dialogs.
+async function preparePreview(box){
+  const key=box.dataset.view,card=box.closest('.project'),area=box.parentElement;
+  const canvas=box.querySelector('canvas'),range=box.querySelector('input');
+  let draw;
+  if(key==='cells'){
+    await loadReplay();
+    if(!frames)return;
+    canvas.width=1000;canvas.height=660;
+    draw=x=>frameAt(x,canvas);
+  }else{
+    const {initStudio}=await import('./studio.js?v=4');
+    let render;
+    draw=x=>{
+      render ||= initStudio(canvas,key);
+      render(x/100);
+    };
+  }
+  box.hidden=false;
+  const max=Number(range.max),inc=Number(range.step);
+  let anim,manual=false,seed=0,last=0;
+  function change(){
+    draw(range.valueAsNumber);
+    area.classList.toggle('active',range.valueAsNumber>0);
+  }
+  function stop(){
+    cancelAnimationFrame(anim);
+    if(manual)return;
+    range.value=0;
+    area.classList.remove('active');
+  }
+  function manualControl(){
+    manual=true;
+    cancelAnimationFrame(anim);
+  }
+  function step(t){
+    if(motion.matches||document.hidden||dialog.open||studio.open||card.hidden){stop();return}
+    if(!seed)seed=t;
+    const u=Math.min(1,(t-seed)/2550);
+    if(t-last>=40){
+      const f=key==='cells'?u:(1-Math.cos(2*Math.PI*u))*.5;
+      range.value=Math.round(max*f/inc)*inc;
+      change();last=t;
+    }
+    if(u<1)anim=requestAnimationFrame(step);
+    else if(key!=='cells')stop();
+  }
+  card.addEventListener('pointerenter',event=>{
+    if(manual||motion.matches||event.pointerType!=='mouse')return;
+    seed=last=0;
+    anim=requestAnimationFrame(step);
+  });
+  card.addEventListener('pointerleave',stop);
+  range.addEventListener('focus',manualControl);
+  range.addEventListener('pointerdown',manualControl);
+  range.addEventListener('input',()=>{manualControl();change()});
+  range.addEventListener('change',()=>{if(range.valueAsNumber===0)manual=false});
+}
+function initCard(box){
+  preparePreview(box).catch(()=>{box.hidden=true});
+}
+if('IntersectionObserver' in window){
+  const nearby=new IntersectionObserver(entries=>{
+    for(const item of entries){
+      if(!item.isIntersecting)continue;
+      nearby.unobserve(item.target);initCard(item.target.querySelector('.preview'));
+    }
+  },{rootMargin:'240px'});
+  all('.preview').forEach(box=>nearby.observe(box.parentElement));
+}else all('.preview').forEach(initCard);
 
