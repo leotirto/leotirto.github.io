@@ -540,16 +540,20 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
 
 /* A fixed email shortcut with clearance for the footer and phone safe areas. */
 :root{
-  --mail-size:54px;
+  --mail-size:56px;
   --mail-right:max(clamp(20px,2vw,36px),env(safe-area-inset-right,0px));
   --mail-bottom:calc(clamp(20px,2vw,36px) + env(safe-area-inset-bottom,0px));
-  scroll-padding-bottom:calc(var(--mail-bottom) + var(--mail-size) + 12px)
+  --mail-clearance:calc(var(--mail-bottom) + var(--mail-size) + 12px);
+  scroll-padding-bottom:var(--mail-clearance)
 }
 .copyright{padding-right:max(0px,calc(var(--mail-right) + var(--mail-size) + 20px - var(--gutter)))}
-.email-dock{position:fixed;z-index:15;right:var(--mail-right);bottom:var(--mail-bottom)}
+.email-dock{
+  position:fixed;z-index:30;right:var(--mail-right);bottom:var(--mail-bottom);
+  width:var(--mail-size);height:var(--mail-size)
+}
 .email-link{
   width:var(--mail-size);height:var(--mail-size);border-radius:50%;display:flex;
-  color:var(--ink);background:var(--orange);box-shadow:0 3px 9px #211b1817,0 8px 24px #211b1826;
+  color:var(--ink);background:var(--orange);box-shadow:0 0 0 2px #ffffffb3,0 3px 9px #211b1817,0 8px 24px #211b1826;
   transition:background .18s,transform .18s
 }
 .email-link>svg{width:50%;height:50%}
@@ -560,7 +564,7 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
 }
 .email-link:focus-visible[aria-expanded="false"]>span{opacity:1;transform:none}
 @media(hover:hover){
-  .email-link:hover{background:#ff793c;transform:translateY(-2px)}
+  .email-link:hover{background:#ff793c}
   .email-link:hover[aria-expanded="false"]>span{opacity:1;transform:none}
 }
 .email-link:active{transform:scale(.96)}
@@ -581,13 +585,21 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
 .email-web:hover{background:var(--accent)}
 .email-copy{border:1px solid var(--rule)}
 @media(max-width:760px){
-  :root{--mail-size:48px;--mail-right:max(14px,env(safe-area-inset-right,0px));--mail-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  :root{--mail-size:50px;--mail-right:max(14px,env(safe-area-inset-right,0px));--mail-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   .copyright{padding-right:0;padding-bottom:calc(var(--mail-bottom) + var(--mail-size) + 14px)}
   #email-options{padding:17px}
 }
-@media(max-height:440px){
-  .email-dock{z-index:21}
-  body:has(nav.open) .email-dock{visibility:hidden}
+/* Leave enough scroll room to reveal the last controls on narrow screens. */
+dialog{scroll-padding-bottom:var(--mail-clearance)}
+@media(max-width:1250px){
+  #case .story{padding-bottom:max(35px,calc(var(--mail-clearance) - 5dvh))}
+}
+@media(max-width:1100px){
+  #studio #model-info{margin-bottom:max(22px,calc(var(--mail-clearance) - 5dvh))}
+}
+@media(max-width:600px){
+  #case .story{padding-bottom:var(--mail-clearance)}
+  #studio #model-info{margin-bottom:var(--mail-clearance)}
 }
 @media(prefers-reduced-motion:no-preference){
   #email-options:not([hidden]){animation:enter .2s ease-out}

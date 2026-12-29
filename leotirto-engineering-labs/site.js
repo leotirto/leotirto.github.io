@@ -387,6 +387,21 @@ function setupPortfolioEmail(){
     copy.textContent='Copy address';
     if(restoreFocus)link.focus({preventScroll:true});
   }
+  // A modal makes the rest of the page inert. Keep the one shortcut inside
+  // the topmost dialog, including a studio opened from a project.
+  const home=dock.parentNode, next=dock.nextSibling;
+  function placeShortcut(){
+    const layer=studio.open ? studio : dialog.open ? dialog : home;
+    if(dock.parentNode===layer)return;
+    if(!options.hidden)dismiss();
+    layer.insertBefore(dock,layer===home?next:null);
+  }
+  const layers=new MutationObserver(placeShortcut);
+  for(const layer of [dialog,studio]){
+    layers.observe(layer,{attributes:true,attributeFilter:['open']});
+  }
+  placeShortcut(); // A direct project URL can open the reader before setup.
+
   link.addEventListener('click',event=>{
     if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
     // Leave the default action intact. Offer alternatives in the original tab.
@@ -400,7 +415,9 @@ function setupPortfolioEmail(){
   document.addEventListener('click',outside);
   document.addEventListener('focusin',outside);
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&!options.hidden)dismiss(true);
+    if(event.key!=='Escape'||options.hidden)return;
+    event.preventDefault(); // Close the email options without leaving the project.
+    dismiss(true);
   });
   copy.addEventListener('click',async()=>{
     clearTimeout(reset);
