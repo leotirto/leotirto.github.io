@@ -537,3 +537,59 @@ footer .primary{--button-color:var(--orange);background:var(--button-color);colo
 footer .primary:hover{--button-color:#ff9055}
 footer .primary .icon circle{fill:var(--button-color)}
 footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
+
+/* A fixed email shortcut with clearance for the footer and phone safe areas. */
+:root{
+  --mail-size:54px;
+  --mail-right:max(clamp(20px,2vw,36px),env(safe-area-inset-right,0px));
+  --mail-bottom:calc(clamp(20px,2vw,36px) + env(safe-area-inset-bottom,0px));
+  scroll-padding-bottom:calc(var(--mail-bottom) + var(--mail-size) + 12px)
+}
+.copyright{padding-right:max(0px,calc(var(--mail-right) + var(--mail-size) + 20px - var(--gutter)))}
+.email-dock{position:fixed;z-index:15;right:var(--mail-right);bottom:var(--mail-bottom)}
+.email-link{
+  width:var(--mail-size);height:var(--mail-size);border-radius:50%;display:flex;
+  color:var(--ink);background:var(--orange);box-shadow:0 3px 9px #211b1817,0 8px 24px #211b1826;
+  transition:background .18s,transform .18s
+}
+.email-link>svg{width:50%;height:50%}
+.email-link>span{
+  position:absolute;right:calc(100% + 11px);white-space:nowrap;border-radius:5px;
+  padding:8px 12px;background:var(--ink);color:white;pointer-events:none;
+  font-size:13px;font-weight:700;opacity:0;transform:translateX(4px);transition:opacity .18s,transform .18s
+}
+.email-link:focus-visible[aria-expanded="false"]>span{opacity:1;transform:none}
+@media(hover:hover){
+  .email-link:hover{background:#ff793c;transform:translateY(-2px)}
+  .email-link:hover[aria-expanded="false"]>span{opacity:1;transform:none}
+}
+.email-link:active{transform:scale(.96)}
+#email-options{
+  position:absolute;right:0;bottom:calc(100% + 12px);padding:20px;
+  width:min(320px,calc(100vw - var(--mail-right) - 16px));
+  max-height:calc(100dvh - var(--mail-size) - var(--mail-bottom) - 28px);
+  overflow:auto;border:1px solid var(--rule);border-radius:12px;background:white;
+  color:var(--ink);box-shadow:0 10px 38px #211b1826
+}
+#email-heading{font-size:21px;line-height:1.25;letter-spacing:-.04em}
+.email-close{position:absolute;top:8px;right:8px;width:42px;height:42px;border-radius:50%}
+.email-close:hover,.email-copy:hover{background:var(--paper)}
+.email-address{margin:5px 0 17px;font-size:15px;color:var(--copy);user-select:all;overflow-wrap:anywhere}
+.email-actions{display:flex;flex-wrap:wrap;gap:8px}
+.email-actions>*{flex:1 0 110px;min-height:44px;padding:8px 4px;font-size:13px;font-weight:700;letter-spacing:-.015em;border-radius:5px}
+.email-web{color:white;background:var(--ink);gap:5px}
+.email-web:hover{background:var(--accent)}
+.email-copy{border:1px solid var(--rule)}
+@media(max-width:760px){
+  :root{--mail-size:48px;--mail-right:max(14px,env(safe-area-inset-right,0px));--mail-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .copyright{padding-right:0;padding-bottom:calc(var(--mail-bottom) + var(--mail-size) + 14px)}
+  #email-options{padding:17px}
+}
+@media(max-height:440px){
+  .email-dock{z-index:21}
+  body:has(nav.open) .email-dock{visibility:hidden}
+}
+@media(prefers-reduced-motion:no-preference){
+  #email-options:not([hidden]){animation:enter .2s ease-out}
+}
+@media print{.email-dock{display:none}}

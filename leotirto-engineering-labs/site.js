@@ -365,3 +365,55 @@ if('IntersectionObserver' in window){
   all('.preview').forEach(box=>nearby.observe(box.parentElement));
 }else all('.preview').forEach(initCard);
 
+
+// Keep the native mailto link usable even if JavaScript or the clipboard is unavailable.
+function setupPortfolioEmail(){
+  const dock=$('.email-dock'), link=$('.email-link'), options=$('#email-options');
+  const address=$('.email-address'), copy=$('.email-copy');
+  const draft=new URL(link.href);
+  address.textContent=decodeURIComponent(draft.pathname);
+  const gmail=new URL('https://mail.google.com/mail/');
+  gmail.search=new URLSearchParams({
+    view:'cm',fs:'1',to:address.textContent,
+    su:draft.searchParams.get('subject'),body:draft.searchParams.get('body')
+  });
+  $('.email-web').href=gmail.href;
+
+  let reset;
+  function dismiss(restoreFocus=false){
+    options.hidden=true;
+    link.setAttribute('aria-expanded','false');
+    clearTimeout(reset);
+    copy.textContent='Copy address';
+    if(restoreFocus)link.focus({preventScroll:true});
+  }
+  link.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+    // Leave the default action intact. Offer alternatives in the original tab.
+    link.setAttribute('aria-expanded','true');
+    options.hidden=false;
+  });
+  $('.email-close').addEventListener('click',()=>dismiss(true));
+  function outside(event){
+    if(!options.hidden&&!dock.contains(event.target))dismiss();
+  }
+  document.addEventListener('click',outside);
+  document.addEventListener('focusin',outside);
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!options.hidden)dismiss(true);
+  });
+  copy.addEventListener('click',async()=>{
+    clearTimeout(reset);
+    try{
+      await navigator.clipboard.writeText(address.textContent);
+      copy.textContent='Copied';
+    }catch{
+      if(options.hidden)return;
+      const selection=window.getSelection();
+      if(selection)selection.selectAllChildren(address);
+      copy.textContent='Copy manually';
+    }
+    reset=setTimeout(()=>{copy.textContent='Copy address'},2500);
+  });
+}
+setupPortfolioEmail();
