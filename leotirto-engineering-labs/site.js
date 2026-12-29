@@ -9,6 +9,7 @@ let opener=null, priorUrl=null, studioOpener=null;
 function setMenu(isOpen){
   nav.classList.toggle('open',isOpen);
   menu.setAttribute('aria-expanded',String(isOpen));
+  if(isOpen)nav.scrollTop=0;
 }
 function hidePins(except){
   all('.pin').forEach(pin=>{
@@ -17,12 +18,17 @@ function hidePins(except){
     pin.nextElementSibling.hidden=true;
   });
 }
-menu.onclick=()=>setMenu(!nav.classList.contains('open'));
+menu.onclick=event=>{
+  const opening=!nav.classList.contains('open');
+  setMenu(opening);
+  if(opening&&event.detail===0)links[0].focus({preventScroll:true});
+};
 all('.pin').forEach(pin=>pin.onclick=()=>{
   const box=pin.nextElementSibling;
   hidePins(pin);
   box.hidden=!box.hidden;
   pin.setAttribute('aria-expanded',String(!box.hidden));
+  if(!box.hidden&&readingArea()===pageScroll)box.scrollIntoView({block:'nearest',inline:'nearest'});
 });
 document.addEventListener('click',e=>{
   if(!e.target.closest('.menu')) setMenu(false);
@@ -38,16 +44,26 @@ document.addEventListener('keydown',e=>{
   if(pin){hidePins();pin.focus({preventScroll:true})}
   if(nav.classList.contains('open')){setMenu(false);menu.focus()}
 });
+// Compact screens have a scrollable reading area above the contact row.
+const pageScroll=$('.page-scroll');
+function readingArea(){
+  return pageScroll.clientHeight < pageScroll.scrollHeight ? pageScroll : document.scrollingElement;
+}
 function markSection(){
-  const bottom=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-4;
-  const selected=bottom ? links.at(-1) : links.filter(a=>$(a.hash).getBoundingClientRect().top<=window.innerHeight*.28).at(-1);
+  const area=readingArea();
+  const bottom=area.scrollTop+area.clientHeight>=area.scrollHeight-4;
+  const selected=bottom ? links.at(-1) : links.filter(a=>$(a.hash).getBoundingClientRect().top<=Math.max($('header').offsetHeight+5,area.clientHeight*.28)).at(-1);
   for(const link of links){
     if(selected===link)link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
   }
 }
+pageScroll.addEventListener('scroll',markSection,{passive:true});
 window.addEventListener('scroll',markSection,{passive:true});
-window.addEventListener('resize',markSection);
+window.addEventListener('resize',()=>{
+  if(nav.classList.contains('open')&&!menu.offsetWidth)setMenu(false);
+  markSection();
+});
 markSection();
 
 filters.forEach(btn=>btn.onclick=()=>{
@@ -269,9 +285,10 @@ motion.addEventListener('change',()=>{
   redraw.hidden=motion.matches;
 });
 function progress(){
-  const distance=root.scrollHeight-innerHeight;
+  const area=readingArea(),distance=area.scrollHeight-area.clientHeight;
   $('#reading').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(distance,1)))+')';
 }
+pageScroll.addEventListener('scroll',progress,{passive:true});
 window.addEventListener('scroll',progress,{passive:true});
 window.addEventListener('resize',progress);
 filters.forEach(btn=>btn.addEventListener('click',progress));
