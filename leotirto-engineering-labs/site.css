@@ -849,10 +849,10 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
   font:12px/1.4 Mono,monospace;margin:10px 0 0
 }
 .transfer-phase{color:var(--accent)}
-#work-transfer .spread{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:4%}
-#work-transfer .story-foot>span{color:var(--slate);font-size:13px}
-#work-transfer .story-foot a{white-space:nowrap}
-#work-transfer .story-text p+h3{margin-top:17px}
+:is(#work-transfer,#work-delider) .spread{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:4%}
+:is(#work-transfer,#work-delider) .story-foot>span{color:var(--slate);font-size:13px}
+:is(#work-transfer,#work-delider) .story-foot a{white-space:nowrap}
+:is(#work-transfer,#work-delider) .story-text p+h3{margin-top:17px}
 @media screen and (max-width:860px){
   .transfer-feature{column-gap:22px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
   .transfer-summary h3{font-size:27px}
@@ -869,11 +869,11 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
   .transfer-player figcaption{font-size:11px}
   .transfer-controls{padding:3px 5px 3px 10px;gap:6px}
   .transfer-controls .transfer-play{font-size:13px;min-width:72px}
-  #work-transfer .story-foot{align-items:flex-start}
+  :is(#work-transfer,#work-delider) .story-foot{align-items:flex-start}
 }
 @media screen and (max-height:510px) and (min-width:520px){
-  #work-transfer .spread{display:grid;grid-template-columns:1.14fr 1fr}
-  #work-transfer .story-text{margin-top:0}
+  :is(#work-transfer,#work-delider) .spread{display:grid;grid-template-columns:1.14fr 1fr}
+  :is(#work-transfer,#work-delider) .story-text{margin-top:0}
   .transfer-controls{min-height:44px;padding:0 4px 0 8px;gap:5px}
   .transfer-controls .transfer-play{min-width:68px;font-size:12px}
   .transfer-player figcaption{font-size:10px}
@@ -888,10 +888,30 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
   .transfer-summary{margin-top:0}
   .transfer-summary h3{font-size:24px}
   .transfer-summary p{font-size:14px}
-  #work-transfer .story-text h3{font-size:18px}
+  :is(#work-transfer,#work-delider) .story-text h3{font-size:18px}
 }
 /* Preserve the player's scroll position even for an immediate tap on open. */
 @keyframes motionStudyIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
-  dialog[open] #work-transfer:not([hidden]){animation:motionStudyIn .25s ease-out both}
+  dialog[open] :is(#work-transfer,#work-delider):not([hidden]){animation:motionStudyIn .25s ease-out both}
+}
+
+/* Inspect key poses without advancing playback. */
+.delider-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:18px}
+.delider-steps button{min-height:44px;border:1px solid var(--rule);border-radius:6px;font-size:14px;font-weight:700;gap:7px}
+.delider-steps span{font:12px Mono,monospace;color:var(--accent)}
+.delider-steps button:is(:hover,:focus-visible,[aria-current="step"]){border-color:var(--orange);background:#fff5ee}
+@media (max-width:940px){
+ .delider-steps{gap:5px;margin-top:12px}
+ .delider-steps button{font-size:13px;gap:4px}
+ .delider-steps span{font-size:10px}
+}
+@media (max-width:390px),(max-height:510px) and (max-width:790px){
+ .delider-steps span{display:none}
+}
+
+@media screen and (min-width:520px) and (max-width:1100px) and (max-height:430px){
+ #work-delider .transfer-player video{max-height:max(94px,calc(var(--reading-height) - var(--top) - 166px))}
+ #work-delider .delider-steps{margin-top:4px}
+ #work-delider .transfer-player figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%);margin:0}
 }

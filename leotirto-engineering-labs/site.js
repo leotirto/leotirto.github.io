@@ -80,7 +80,7 @@ filters.forEach(btn=>btn.onclick=()=>{
   markSection();
 });
 
-// The transfer study loads only on request. The project and the reader
+// Motion studies load only on request. The project and the reader
 // each keep their own playhead and stop when they leave the screen.
 const transferPlayers=all('.transfer-player video');
 function pauseTransfers(except){
@@ -90,11 +90,29 @@ for(const video of transferPlayers){
   const figure=video.closest('figure'), panel=figure.querySelector('.transfer-controls');
   const toggle=panel.querySelector('.transfer-play'), reset=panel.querySelector('.transfer-reset');
   const slider=panel.querySelector('input'), phase=figure.querySelector('.transfer-phase');
+  const delider=figure.dataset.study==='delider';
+  const study=delider?'delider motion':'robot motion';
+  const steps=figure.nextElementSibling?.matches('.delider-steps')?figure.nextElementSibling:null;
   let pending=null;
   const duration=()=>Number.isFinite(video.duration)&&video.duration>0 ? video.duration : 0;
   function reflect(t){
-    const next=t<.055?'Home':t<.227?'Extending':t<.4?'Turning':t<.60?'Handoff':t<.774?'Turning back':t<.945?'Retracting':'Home';
-    if(phase.textContent!==next)phase.textContent=next;
+    // The delider clip has 216 frames. The cutaway spans frames 80 through 123.
+    const frame=t*216;
+    const next=delider
+      ? frame<30?'Approach':frame<40?'Lid contact':frame<80?'Sliding in':
+        frame<124?'Grip · cutaway':frame<151?'Seating':frame<162?'Lid secured':
+        frame<195?'Plate lowering':'Lid retained'
+      : t<.055?'Home':t<.227?'Extending':t<.4?'Turning':t<.60?'Handoff':t<.774?'Turning back':t<.945?'Retracting':'Home';
+    if(phase.textContent!==next){
+      phase.textContent=next;
+      if(steps){
+        const current=frame<30?-1:frame<80?0:frame<162?1:2;
+        [...steps.children].forEach((button,i)=>{
+          if(i===current)button.setAttribute('aria-current','step');
+          else button.removeAttribute('aria-current');
+        });
+      }
+    }
     slider.value=Math.round(t*1000);
     slider.setAttribute('aria-valuetext',next+', '+Math.round(t*100)+'%');
   }
@@ -105,12 +123,13 @@ for(const video of transferPlayers){
     const label=video.ended?'Replay':video.paused?'Play':'Pause';
     toggle.querySelector('span').textContent=label;
     toggle.classList.toggle('playing',!video.paused);
-    toggle.setAttribute('aria-label',label+' robot motion');
+    toggle.setAttribute('aria-label',label+' '+study);
     if(!video.paused)pauseTransfers(video);
   }
   function fallback(){
     video.controls=true;
     panel.hidden=true;
+    if(steps)steps.hidden=true;
     phase.textContent=video.error?'Preview unavailable':'';
   }
   function start(){
@@ -143,9 +162,8 @@ for(const video of transferPlayers){
     video.currentTime=0;
     start();
   };
-  slider.addEventListener('input',()=>{
+  function seek(t){
     video.pause();
-    const t=slider.valueAsNumber/1000;
     reflect(t);
     if(duration())video.currentTime=t*video.duration;
     else{
@@ -153,8 +171,25 @@ for(const video of transferPlayers){
       pending=t;
       if(first)video.load();
     }
-  });
+  }
+  slider.addEventListener('input',()=>seek(slider.valueAsNumber/1000));
+  if(steps){
+    for(const button of steps.children){
+      button.onclick=()=>{
+        seek((Number(button.dataset.frame)+.5)/216);
+        // A browser may scroll the button into view and hide the frame above it.
+        const reader=figure.closest('dialog');
+        const top=reader.querySelector('.dialog-head').getBoundingClientRect().bottom+3;
+        const bottom=reader.getBoundingClientRect().bottom-3;
+        const start=video.getBoundingClientRect().top, end=steps.getBoundingClientRect().bottom;
+        if(start<top||end>bottom){
+          reader.scrollBy({top:start-top,behavior:'instant'});
+        }
+      };
+    }
+  }
   if(!video.error){
+    if(steps)steps.hidden=false;
     video.controls=false;
     panel.hidden=false;
   }
