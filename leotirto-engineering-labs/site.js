@@ -67,6 +67,7 @@ window.addEventListener('resize',()=>{
 markSection();
 
 filters.forEach(btn=>btn.onclick=()=>{
+  pauseTransfers();
   filters.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)));
   const type=btn.dataset.filter;
   let count=0;
@@ -79,9 +80,98 @@ filters.forEach(btn=>btn.onclick=()=>{
   markSection();
 });
 
+// The transfer study loads only on request. The project and the reader
+// each keep their own playhead and stop when they leave the screen.
+const transferPlayers=all('.transfer-player video');
+function pauseTransfers(except){
+  for(const player of transferPlayers)if(player!==except&&!player.paused)player.pause();
+}
+for(const video of transferPlayers){
+  const figure=video.closest('figure'), panel=figure.querySelector('.transfer-controls');
+  const toggle=panel.querySelector('.transfer-play'), reset=panel.querySelector('.transfer-reset');
+  const slider=panel.querySelector('input'), phase=figure.querySelector('.transfer-phase');
+  let pending=null;
+  const duration=()=>Number.isFinite(video.duration)&&video.duration>0 ? video.duration : 0;
+  function reflect(t){
+    const next=t<.055?'Home':t<.227?'Extending':t<.4?'Turning':t<.60?'Handoff':t<.774?'Turning back':t<.945?'Retracting':'Home';
+    if(phase.textContent!==next)phase.textContent=next;
+    slider.value=Math.round(t*1000);
+    slider.setAttribute('aria-valuetext',next+', '+Math.round(t*100)+'%');
+  }
+  function update(){
+    if(pending===null&&duration())reflect(video.currentTime/video.duration);
+  }
+  function playState(){
+    const label=video.ended?'Replay':video.paused?'Play':'Pause';
+    toggle.querySelector('span').textContent=label;
+    toggle.classList.toggle('playing',!video.paused);
+    toggle.setAttribute('aria-label',label+' robot motion');
+    if(!video.paused)pauseTransfers(video);
+  }
+  function fallback(){
+    video.controls=true;
+    panel.hidden=true;
+    phase.textContent=video.error?'Preview unavailable':'';
+  }
+  function start(){
+    // On short screens, bringing just the button into view can hide the carrier.
+    const reader=figure.closest('dialog');
+    const area=reader||readingArea();
+    const header=(reader?reader.querySelector('.dialog-head'):$('header')).getBoundingClientRect();
+    const bottom=area===document.scrollingElement?innerHeight:area.getBoundingClientRect().bottom;
+    if(video.getBoundingClientRect().top<header.bottom||panel.getBoundingClientRect().bottom>bottom){
+      figure.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
+    }
+    if(video.ended||duration()&&video.currentTime>=video.duration-.015)video.currentTime=0;
+    video.play().catch(error=>{if(error.name!=='AbortError')fallback()});
+  }
+  video.addEventListener('error',fallback);
+  video.addEventListener('play',playState);
+  video.addEventListener('pause',playState);
+  video.addEventListener('ended',()=>{playState();update()});
+  video.addEventListener('timeupdate',update);
+  video.addEventListener('seeked',()=>{update();playState()});
+  video.addEventListener('loadedmetadata',()=>{
+    if(pending!==null&&duration()){
+      video.currentTime=pending*video.duration;
+      pending=null;
+    }
+  });
+  toggle.onclick=()=>video.paused?start():video.pause();
+  reset.onclick=()=>{
+    pending=null;
+    video.currentTime=0;
+    start();
+  };
+  slider.addEventListener('input',()=>{
+    video.pause();
+    const t=slider.valueAsNumber/1000;
+    reflect(t);
+    if(duration())video.currentTime=t*video.duration;
+    else{
+      const first=pending===null;
+      pending=t;
+      if(first)video.load();
+    }
+  });
+  if(!video.error){
+    video.controls=false;
+    panel.hidden=false;
+  }
+}
+if('IntersectionObserver' in window){
+  const watchMotion=new IntersectionObserver(items=>{
+    for(const item of items)if(!item.isIntersecting)item.target.pause();
+  });
+  transferPlayers.forEach(video=>watchMotion.observe(video));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseTransfers()});
+
+
 function route(){
   const idx=stories.findIndex(s=>'#'+s.id===location.hash);
   stopReplay();
+  pauseTransfers();
   if(studio.open)studio.close();
   if(idx<0){
     if(dialog.open)dialog.close();
@@ -118,6 +208,7 @@ $('#close').onclick=closeProject;
 dialog.oncancel=e=>{e.preventDefault();closeProject()};
 dialog.onclose=()=>{
   stopReplay();
+  pauseTransfers();
   if(opener)opener.focus({preventScroll:true});
   opener=null;priorUrl=null;
 };
@@ -152,6 +243,7 @@ function selectPart(id){
   }
 }
 function openStudio(btn){
+  pauseTransfers();
   studioOpener=btn;
   studio.showModal();
   studio.scrollTop=0;
@@ -286,7 +378,7 @@ motion.addEventListener('change',()=>{
 });
 function progress(){
   const area=readingArea(),distance=area.scrollHeight-area.clientHeight;
-  $('#reading').style.transform='scaleX('+Math.min(1,Math.max(0,scrollY/Math.max(distance,1)))+')';
+  $('#reading').style.transform='scaleX('+Math.min(1,Math.max(0,area.scrollTop/Math.max(distance,1)))+')';
 }
 pageScroll.addEventListener('scroll',progress,{passive:true});
 window.addEventListener('scroll',progress,{passive:true});
