@@ -80,6 +80,17 @@ filters.forEach(btn=>btn.onclick=()=>{
   markSection();
 });
 
+// Toggle the three product views without changing the project URL.
+const cellmaticViews=all('.cellmatic-views button');
+for(const button of cellmaticViews){
+  button.addEventListener('click',()=>{
+    for(const view of cellmaticViews){
+      view.setAttribute('aria-pressed',String(view===button));
+      document.getElementById(view.getAttribute('aria-controls')).hidden=view!==button;
+    }
+  });
+}
+
 // Motion studies load only on request. The project and the reader
 // each keep their own playhead and stop when they leave the screen.
 const transferPlayers=all('.transfer-player video');
