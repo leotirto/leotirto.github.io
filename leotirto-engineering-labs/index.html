@@ -15,9 +15,9 @@
 <link rel="icon" type="image/svg+xml" href="assets/mark.svg?v=6">
 <link rel="preload" href="assets/inter-700.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="assets/bioloid.webp?v=6" as="image" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=13">
+<link rel="stylesheet" href="site.css?v=14">
 <script>if(!location.hash||location.hash==='#overview')document.documentElement.classList.add('intro');</script>
-<script src="site.js?v=13" defer></script>
+<script src="site.js?v=14" defer></script>
 </head>
 <body>
 <div class="page-scroll">
@@ -81,14 +81,22 @@
 <div class="sr" aria-live="polite" id="filter-status"></div>
 <div class="grid">
 <article class="project" data-category="robotics mechanical automation" id="project-cellmatic">
- <div class="cellmatic-view visual">
-  <img src="assets/cellmatic-incubator.jpg" width="1000" height="843" loading="lazy" alt="FORMULATRIX Cellmatic Incubator with its front loading door and control screen">
-  <span class="index" aria-hidden="true">01</span>
- <a class="corner case-link" href="#work-cellmatic" aria-label="Open Cellmatic Incubator gallery"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="15" height="15" rx="2"/><path d="m3 14 5-5 4 4 2-2 4 4M7 21h12a2 2 0 0 0 2-2V7"/><circle cx="13.5" cy="7.5" r="1"/></svg><span>Gallery</span></a></div>
- <div class="meta"><span>FORMULATRIX</span><span>Lab automation</span></div>
+ <figure class="transfer-player" data-study="cellmatic" aria-label="Cellmatic plate transfer concept">
+   <div class="transfer-scene">
+    <video controls playsinline muted preload="none" width="896" height="512" poster="assets/cellmatic-motion.webp" aria-label="Concept animation of a single plate moving from a rack to a handoff port and back."><source src="assets/cellmatic-motion.mp4" type="video/mp4"><source src="assets/cellmatic-motion.webm" type="video/webm">An illustrative robot moves one plate while the other plates remain in the rack.</video>
+    <span class="index" aria-hidden="true">01</span>
+   </div>
+   <div class="transfer-controls" hidden>
+    <button class="transfer-play" type="button" aria-label="Play incubator motion"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4 19 12 6 20Z" fill="currentColor"/></svg><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg><span>Play</span></button>
+    <input type="range" min="0" max="1000" value="0" step="1" aria-label="Incubator motion timeline">
+    <button class="transfer-reset" type="button" aria-label="Restart incubator motion" title="Replay from the start"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3.6 10A8.5 8.5 0 1 1 5 17"/></svg></button>
+   </div>
+   <figcaption class="sr"><span>Concept replay</span><span class="transfer-phase">Full cycle</span></figcaption>
+  </figure>
+ <div class="meta"><span>FORMULATRIX</span><span>Concept replay</span></div>
  <h3><a class="case-link" href="#work-cellmatic">Cellmatic Incubator<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a></h3>
  <p>Helped design and integrate the internal robot arm, handoff ports and environmental controls for automated cell culture.</p>
- <div class="stat"><strong>2</strong> robotic handoff ports</div>
+ <div class="stat"><strong>2</strong> robotic handoff ports <a class="photo-link case-link" data-photos href="#work-cellmatic" aria-label="Open Cellmatic Incubator gallery"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="15" height="15" rx="2"/><path d="m3 14 5-5 4 4 2-2 4 4M7 21h12a2 2 0 0 0 2-2V7"/><circle cx="13.5" cy="7.5" r="1"/></svg><span>Gallery</span></a></div>
 </article>
 <article class="project" data-category="robotics mechanical simulation automation" id="project-transfer">
  <figure class="transfer-player" aria-label="Labware transfer motion study">
@@ -262,19 +270,34 @@
  <div class="meta"><span>FORMULATRIX</span><span>R&amp;D Robotics Engineer</span></div>
  <h2 id="title-cellmatic">Cellmatic Incubator</h2>
  <div class="spread">
-  <figure class="cellmatic-gallery">
-   <div class="cellmatic-view" aria-live="polite">
+  <div class="cellmatic-gallery">
+   <div class="cellmatic-stage">
+   <figure id="cellmatic-motion" class="transfer-player" data-study="cellmatic" aria-label="Cellmatic plate transfer concept">
+   <div class="transfer-scene">
+    <video controls playsinline muted preload="none" width="896" height="512" poster="assets/cellmatic-motion.webp" aria-label="Concept animation of a single plate moving from a rack to a handoff port and back."><source src="assets/cellmatic-motion.mp4" type="video/mp4"><source src="assets/cellmatic-motion.webm" type="video/webm">An illustrative robot moves one plate while the other plates remain in the rack.</video>
+
+   </div>
+   <div class="transfer-controls" hidden>
+    <button class="transfer-play" type="button" aria-label="Play incubator motion"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4 19 12 6 20Z" fill="currentColor"/></svg><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg><span>Play</span></button>
+    <input type="range" min="0" max="1000" value="0" step="1" aria-label="Incubator motion timeline">
+    <button class="transfer-reset" type="button" aria-label="Restart incubator motion" title="Replay from the start"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3.6 10A8.5 8.5 0 1 1 5 17"/></svg></button>
+   </div>
+   <figcaption class="sr"><span>Concept replay</span><span class="transfer-phase">Full cycle</span></figcaption>
+  </figure>
+   <div class="cellmatic-view" id="cellmatic-photos" hidden aria-live="polite">
     <img id="cellmatic-handoff" src="assets/cellmatic-handoff.jpg" width="1000" height="563" loading="lazy" alt="A robot reaching into a handoff port on the back of the Cellmatic Incubator">
     <img id="cellmatic-front" hidden src="assets/cellmatic-incubator.jpg" width="1000" height="843" loading="lazy" alt="Front view of the Cellmatic Incubator showing the manual loading door">
     <img id="cellmatic-system" hidden src="assets/cellmatic-workcell.png" width="1000" height="563" loading="lazy" alt="The complete Cellmatic workcell with the incubator on the upper right">
    </div>
+   </div>
    <div class="cellmatic-views" role="group" aria-label="Choose a product view">
-    <button type="button" aria-controls="cellmatic-handoff" aria-pressed="true">Handoff</button>
-    <button type="button" aria-controls="cellmatic-front" aria-pressed="false">Incubator</button>
+    <button type="button" aria-controls="cellmatic-motion" aria-pressed="true">Motion</button>
+    <button type="button" aria-controls="cellmatic-handoff" aria-pressed="false">Handoff</button>
+    <button type="button" aria-controls="cellmatic-front" aria-pressed="false">Front</button>
     <button type="button" aria-controls="cellmatic-system" aria-pressed="false">Workcell</button>
    </div>
-   <figcaption>Product images © FORMULATRIX</figcaption>
-  </figure>
+   <p class="cellmatic-caption">Concept animation with a simplified layout.</p>
+  </div>
   <div class="story-text">
    <h3>Robotic plate handling</h3>
    <p>I played a key role in the mechanical design and integration of the two robotic handoff ports and the internal robot arm. The incubator holds up to 195 standard-height SBS plates. The arm retrieves one plate while the others stay in place.</p>

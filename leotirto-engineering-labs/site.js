@@ -77,39 +77,105 @@ filters.forEach(btn=>btn.onclick=()=>{
   }
   $('#filter-status').textContent='Showing '+count+' projects. Filtered by '+btn.textContent+'.';
   $('#project-title sup').textContent=String(count).padStart(2,'0');
+  refreshMotion();
   markSection();
 });
 
-// Toggle the three product views without changing the project URL.
+// Keep the gallery operable even when the browser declines automatic playback.
 const cellmaticViews=all('.cellmatic-views button');
+function showCellmatic(id){
+  for(const view of cellmaticViews){
+    const target=view.getAttribute('aria-controls');
+    view.setAttribute('aria-pressed',String(id===target));
+    document.getElementById(target).hidden=id!==target;
+  }
+  const demo=id==='cellmatic-motion';
+  $('#cellmatic-photos').hidden=demo;
+  $('.cellmatic-caption').textContent=demo
+    ?'Concept animation with a simplified layout.':'Product images © FORMULATRIX';
+  refreshMotion();
+}
 for(const button of cellmaticViews){
-  button.addEventListener('click',()=>{
-    for(const view of cellmaticViews){
-      view.setAttribute('aria-pressed',String(view===button));
-      document.getElementById(view.getAttribute('aria-controls')).hidden=view!==button;
-    }
-  });
+  button.onclick=()=>showCellmatic(button.getAttribute('aria-controls'));
 }
 
-// Motion studies load only on request. The project and the reader
-// each keep their own playhead and stop when they leave the screen.
+// Inline cards and detail views keep independent playheads. Only an explicit
+// play/restart may scroll the page or override the visitor's motion preference.
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const transferPlayers=all('.transfer-player video');
+const studies=transferPlayers.map(video=>({
+  video,card:video.closest('.project'),reader:video.closest('dialog'),
+  mode:'auto',visible:0,hovered:false
+}));
 function pauseTransfers(except){
-  for(const player of transferPlayers)if(player!==except&&!player.paused)player.pause();
+  for(const item of studies){
+    if(item.video===except)continue;
+    if(item.mode==='playing')item.mode='auto';
+    if(!item.video.paused)item.video.pause();
+  }
 }
-for(const video of transferPlayers){
+function refreshMotion(){
+  const disabled=motion.matches||navigator.connection?.saveData;
+  const available=item=>!document.hidden&&!studio.open&&!!item.reader===dialog.open
+    &&!item.video.closest('[hidden]')&&item.visible>0;
+  // A manual play takes precedence. Hover isolates one study on desktop.
+  const selected=studies.find(item=>available(item)&&item.mode==='playing')
+    ||studies.find(item=>available(item)&&item.visible>=.4&&item.hovered&&item.mode==='auto');
+  for(const item of studies){
+    const {video}=item;
+    video.loop=!disabled;
+    if(!available(item)){
+      if(!video.paused)video.pause();
+      if(item.mode==='playing')item.mode='auto';
+      continue;
+    }
+    if(item.mode!=='auto')continue;
+    if(disabled||item.visible<.4||(selected&&item!==selected)){
+      if(!video.paused)video.pause();
+      continue;
+    }
+    if(video.paused&&!video.error){
+      video.muted=true;
+      video.play().catch(error=>{
+        if(error.name!=='AbortError'&&item.mode==='auto'){
+          item.mode='paused';
+          item.reflectState();
+        }
+      });
+    }
+  }
+}
+for(const item of studies){
+  const {video,card}=item;
+  if(card){
+    card.addEventListener('pointerenter',event=>{
+      if(event.pointerType!=='mouse')return;
+      item.hovered=true;
+      refreshMotion();
+    });
+    card.addEventListener('pointerleave',()=>{
+      item.hovered=false;
+      refreshMotion();
+    });
+  }
   const figure=video.closest('figure'), panel=figure.querySelector('.transfer-controls');
   const toggle=panel.querySelector('.transfer-play'), reset=panel.querySelector('.transfer-reset');
   const slider=panel.querySelector('input'), phase=figure.querySelector('.transfer-phase');
   const delider=figure.dataset.study==='delider';
-  const study=delider?'delider motion':'robot motion';
+  const incubator=figure.dataset.study==='cellmatic';
+  const study=incubator?'incubator motion':delider?'delider motion':'robot motion';
   const steps=figure.nextElementSibling?.matches('.delider-steps')?figure.nextElementSibling:null;
   let pending=null;
   const duration=()=>Number.isFinite(video.duration)&&video.duration>0 ? video.duration : 0;
   function reflect(t){
     // The delider clip has 216 frames. The cutaway spans frames 80 through 123.
     const frame=t*216;
-    const next=delider
+    const f=t*288;
+    const next=incubator
+      ? f<4?'Ready':f<36?'Collecting plate':f<57?'Retracting':f<81?'Raising plate':
+        f<114?'Delivering plate':f<164?'At handoff':f<197?'Retrieving plate':
+        f<221?'Lowering plate':f<255?'Returning plate':'In storage'
+      :delider
       ? frame<30?'Approach':frame<40?'Lid contact':frame<80?'Sliding in':
         frame<124?'Grip · cutaway':frame<151?'Seating':frame<162?'Lid secured':
         frame<195?'Plate lowering':'Lid retained'
@@ -135,15 +201,19 @@ for(const video of transferPlayers){
     toggle.querySelector('span').textContent=label;
     toggle.classList.toggle('playing',!video.paused);
     toggle.setAttribute('aria-label',label+' '+study);
-    if(!video.paused)pauseTransfers(video);
+    if(video.ended&&item.mode==='playing')item.mode='paused';
   }
+  item.reflectState=playState;
   function fallback(){
+    item.mode='native';
     video.controls=true;
     panel.hidden=true;
     if(steps)steps.hidden=true;
     phase.textContent=video.error?'Preview unavailable':'';
   }
   function start(){
+    item.mode='playing';
+    pauseTransfers(video);
     // On short screens, bringing just the button into view can hide the carrier.
     const reader=figure.closest('dialog');
     const area=reader||readingArea();
@@ -167,14 +237,23 @@ for(const video of transferPlayers){
       pending=null;
     }
   });
-  toggle.onclick=()=>video.paused?start():video.pause();
+  toggle.onclick=()=>{
+    if(video.paused)start();
+    else{
+      item.mode='paused';
+      video.pause();
+      refreshMotion();
+    }
+  };
   reset.onclick=()=>{
     pending=null;
     video.currentTime=0;
     start();
   };
   function seek(t){
+    item.mode='paused';
     video.pause();
+    refreshMotion();
     reflect(t);
     if(duration())video.currentTime=t*video.duration;
     else{
@@ -206,13 +285,25 @@ for(const video of transferPlayers){
   }
 }
 if('IntersectionObserver' in window){
-  const watchMotion=new IntersectionObserver(items=>{
-    for(const item of items)if(!item.isIntersecting)item.target.pause();
-  });
+  const watchMotion=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const item=studies.find(s=>s.video===entry.target);
+      item.visible=entry.intersectionRatio;
+      if(!item.visible)item.hovered=false;
+    }
+    refreshMotion();
+  },{threshold:[0,.01,.4]});
   transferPlayers.forEach(video=>watchMotion.observe(video));
+}else{
+  // Without a viewport observer keep controls manual.
+  for(const item of studies){item.visible=1;item.mode='paused'}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseTransfers()});
-
+document.addEventListener('visibilitychange',refreshMotion);
+window.addEventListener('pagehide',()=>pauseTransfers());
+window.addEventListener('pageshow',refreshMotion);
+motion.addEventListener('change',refreshMotion);
+navigator.connection?.addEventListener?.('change',refreshMotion);
+studio.addEventListener('close',refreshMotion);
 
 function route(){
   const idx=stories.findIndex(s=>'#'+s.id===location.hash);
@@ -221,6 +312,7 @@ function route(){
   if(studio.open)studio.close();
   if(idx<0){
     if(dialog.open)dialog.close();
+    refreshMotion();
     return;
   }
   stories.forEach((s,i)=>s.hidden=i!==idx);
@@ -239,6 +331,9 @@ function route(){
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
   $('#close').focus({preventScroll:true});
+  if(stories[idx].id==='work-cellmatic'){
+    showCellmatic(opener?.hasAttribute('data-photos')?'cellmatic-handoff':'cellmatic-motion');
+  }else refreshMotion();
   if(stories[idx].id==='work-cell-motion')loadReplay();
 }
 all('.case-link').forEach(a=>a.addEventListener('click',e=>{
@@ -267,6 +362,7 @@ dialog.onclose=()=>{
   pauseTransfers();
   if(opener)opener.focus({preventScroll:true});
   opener=null;priorUrl=null;
+  refreshMotion();
 };
 for(const box of [dialog,studio])box.addEventListener('click',e=>{
   if(e.target!==box)return;
@@ -404,7 +500,6 @@ all('.cite').forEach(button=>{
 
 // The drawing and the hero image share one square coordinate space.
 const root=document.documentElement;
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const redraw=$('#redraw');
 let introTimer;
 function finishIntro(){
