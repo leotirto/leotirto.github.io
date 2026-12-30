@@ -1,3 +1,4 @@
+import {buildLab} from './lab-models.js?v=1';
 // Standalone concept models in arbitrary display units. No CAD or external services.
 export function initStudio(canvas,previewPart=null) {
   const ctx = canvas.getContext('2d');
@@ -7,6 +8,7 @@ export function initStudio(canvas,previewPart=null) {
         black=[36,35,34], dark=[65,63,61], white=[233,232,230];
   let part, tris=[], offset=[0,0,0], yaw,pitch,roll,zoom,sep=0;
   let vertices, indices, projected;
+  let assembly,groups=[],time=0,frame;
   function indexGeometry(){
     // Share projected vertices between faces, including the moving subassemblies.
     const lookup=new Map(),points=[],faces=[];
@@ -14,6 +16,10 @@ export function initStudio(canvas,previewPart=null) {
       for(const pt of [a,b,c]){
         if(!lookup.has(pt)){
           lookup.set(pt,points.length/2);
+          if(d.pose){
+            if(groups.at(-1)?.pose!==d.pose)groups.push({pose:d.pose,start:points.length});
+            groups.at(-1).end=points.length+6;
+          }
           points.push(...pt,...d);
         }
         faces.push(lookup.get(pt));
@@ -152,24 +158,81 @@ export function initStudio(canvas,previewPart=null) {
     }
   }
 
+  // Assemble each component once. A frame only transforms its indexed vertices.
+  function group(pose){
+    offset=[0,0,0];
+    offset.pose=pose;
+  }
+  function projectAssembly(W,H){
+    const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+    const V=vertices,P=projected;
+    function project(state){
+      for(const {pose,start,end} of groups){
+        const [dx,dy,dz,a=0]=pose(state,sep),c=cos(a),s=sin(a);
+        for(let i=start,k=start/2;i<end;i+=6,k+=3){
+          const x=dx+c*V[i]-s*V[i+1],y=dy+s*V[i]+c*V[i+1],z=dz+V[i+2];
+          const b=x*sy+y*cy;
+          P[k]=x*cy-y*sy;
+          P[k+1]=-b*sp-z*cp;
+          P[k+2]=-b*cp+z*sp;
+        }
+      }
+    }
+    function bounds(){
+      let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+      for(let k=0;k<P.length;k+=3){
+        x0=min(x0,P[k]);x1=max(x1,P[k]);y0=min(y0,P[k+1]);y1=max(y1,P[k+1]);
+      }
+      return {x0,x1,y0,y1};
+    }
+    // Cache the full range of motion for the current orientation.
+    if(!frame||frame.yaw!==yaw||frame.pitch!==pitch||frame.sep!==sep){
+      const extents=assembly.samples.map(t=>{project(assembly.pose(t));return bounds()});
+      frame={yaw,pitch,sep,x0:min(...extents.map(b=>b.x0)),x1:max(...extents.map(b=>b.x1)),
+        y0:min(...extents.map(b=>b.y0)),y1:max(...extents.map(b=>b.y1))};
+    }
+    const state=assembly.pose(time);
+    project(state);
+    const fit=b=>min(W*.91/(b.x1-b.x0),H*.88/(b.y1-b.y0));
+    let view=frame,scale=fit(frame);
+    // Follow the long transfer stroke with a limited, gradual change in scale.
+    if(part==='transfer'){
+      view=bounds();
+      scale=min(fit(view),scale*(1+.44*(1-state.u)));
+    }
+    const x=(view.x0+view.x1)/2,y=(view.y0+view.y1)/2;
+    for(let k=0;k<P.length;k+=3){
+      P[k]=W/2+zoom*scale*(P[k]-x);
+      P[k+1]=H/2+zoom*scale*(P[k+1]-y);
+      P[k+2]*=zoom*scale;
+    }
+  }
+
   // Orthographic projection with a software depth buffer. Works without WebGL.
-  let queued=false, timer;
+  let queued=false,timer,image,depth;
   function render(quality){
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height)return;
     const density=min(quality,1600/width,1120/height),W=round(width*density),H=round(height*density);
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
-    const img=ctx.createImageData(W,H),data=img.data,depth=new Float32Array(W*H).fill(-Infinity);
-    const radius=part==='wheel'?3.15+.9*sep:part==='gimbal'?3.66+.47*sep:3.45+.75*sep;
-    const scale=zoom*min(W/(part==='pinion'?9.9:radius*2.25),H/(2*radius));
-    const cr=cos(roll),sr=sin(roll),cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);
+    if(!image||image.width!==W||image.height!==H){
+      image=ctx.createImageData(W,H);depth=new Float32Array(W*H);
+    }
+    const data=image.data;
+    data.fill(0);depth.fill(-Infinity);
     const V=vertices,P=projected,T=indices;
-    for(let i=0,k=0;i<V.length;i+=6,k+=3){
-      const x=V[i]+V[i+3]*sep,y=V[i+1]+V[i+4]*sep,z=V[i+2]+V[i+5]*sep;
-      const a=x*cr-y*sr,b=x*sr+y*cr,Z=b*sp+z*cp;
-      P[k]=W/2+(a*cy+Z*sy)*scale;
-      P[k+1]=H*.466-(b*cp-z*sp)*scale;
-      P[k+2]=(Z*cy-a*sy)*scale;
+    if(assembly)projectAssembly(W,H);
+    else {
+      const radius=part==='wheel'?3.15+.9*sep:part==='gimbal'?3.66+.47*sep:3.45+.75*sep;
+      const scale=zoom*min(W/(part==='pinion'?9.9:radius*2.25),H/(2*radius));
+      const cr=cos(roll),sr=sin(roll),cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);
+      for(let i=0,k=0;i<V.length;i+=6,k+=3){
+        const x=V[i]+V[i+3]*sep,y=V[i+1]+V[i+4]*sep,z=V[i+2]+V[i+5]*sep;
+        const a=x*cr-y*sr,b=x*sr+y*cr,Z=b*sp+z*cp;
+        P[k]=W/2+(a*cy+Z*sy)*scale;
+        P[k+1]=H*.466-(b*cp-z*sp)*scale;
+        P[k+2]=(Z*cy-a*sy)*scale;
+      }
     }
     for(let face=0;face<T.length;face+=6){
       const A=T[face],B=T[face+1],C=T[face+2];
@@ -198,23 +261,59 @@ export function initStudio(canvas,previewPart=null) {
         }
       }
     }
-    ctx.putImageData(img,0,0);
+    ctx.putImageData(image,0,0);
   }
   function draw(){
     if(queued)return;
     queued=true;
     requestAnimationFrame(()=>{
-      queued=false;render(1);
-      clearTimeout(timer);timer=setTimeout(()=>render(2),130);
+      queued=false;render(assembly&&canvas.clientWidth<600?1.5:1);
+      clearTimeout(timer);if(!playing)timer=setTimeout(()=>render(2),130);
     });
   }
-  const slider=previewPart?{value:0}:document.querySelector('.model-controls input');
+  const slider=previewPart?{value:0}:document.querySelector('.model-controls label input');
+  const studio=canvas.closest('#studio'), motion=studio?.querySelector('.studio-motion');
+  const toggle=motion?.querySelector('button'), seek=motion?.querySelector('input'), phase=motion?.querySelector('span');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let playing=false,animation,last;
+  function showPosition(){
+    const name=assembly.pose(time).phase;
+    seek.value=round(time*1000);
+    seek.setAttribute('aria-valuetext',name+' · '+round(time*100)+'%');
+    if(phase.textContent!==name)phase.textContent=name;
+  }
+  function tick(now){
+    if(!playing||!studio.open||document.hidden)return;
+    if(last==null)last=now;
+    if(now-last>=1000/24-1){
+      time=(time+min(now-last,120)/assembly.duration)%1;
+      last=now;showPosition();draw();
+    }
+    animation=requestAnimationFrame(tick);
+  }
+  function setPlaying(play){
+    cancelAnimationFrame(animation);
+    if(playing&&!play&&studio.open)draw();
+    playing=play;last=null;
+    toggle.textContent=play?'Pause':'Play';
+    if(play&&studio.open&&!document.hidden)animation=requestAnimationFrame(tick);
+  }
   function reset(){
-    [yaw,pitch,roll]=part==='pinion'?[.12,-.56,.3]:part==='wheel'?[-.34,-.78,-.52]:[.08,-.86,-.49];
+    [yaw,pitch,roll]=assembly?assembly.view:part==='pinion'?[.12,-.56,.3]:part==='wheel'?[-.34,-.78,-.52]:[.08,-.86,-.49];
     zoom=1;sep=0;slider.value=0;draw();
   }
-  function select(id) {
-    part=id;tris=[];({wheel,pinion,gimbal})[id]();indexGeometry();reset();
+  function select(id){
+    part=id;tris=[];offset=[0,0,0];groups=[];frame=null;time=0;
+    const original=({wheel,pinion,gimbal})[id];
+    assembly=null;
+    if(original)original();
+    else assembly=buildLab(id,{group,box,ring,lathe});
+    indexGeometry();reset();
+    if(!previewPart){
+      motion.hidden=!assembly;
+      if(assembly)showPosition();
+      setPlaying(!!assembly&&!reduced.matches&&!navigator.connection?.saveData);
+    }
   }
   if(previewPart){
     select(previewPart);
@@ -226,6 +325,13 @@ export function initStudio(canvas,previewPart=null) {
       draw();
     };
   }
+  toggle.onclick=()=>setPlaying(!playing);
+  seek.oninput=()=>{
+    setPlaying(false);time=Number(seek.value)/1000;showPosition();draw();
+  };
+  studio.addEventListener('close',()=>{if(!studio.open)setPlaying(false)});
+  document.addEventListener('visibilitychange',()=>setPlaying(playing&&studio.open));
+  reduced.addEventListener('change',()=>{if(reduced.matches)setPlaying(false)});
   let drag;
   canvas.onpointerdown=e=>{
     if(e.button!==0)return;
@@ -240,7 +346,7 @@ export function initStudio(canvas,previewPart=null) {
   function resize(d){zoom=min(2.5,max(.6,zoom+d));draw()}
   const buttons=document.querySelectorAll('.zoom button');
   buttons[0].onclick=()=>resize(.2);buttons[1].onclick=()=>resize(-.2);buttons[2].onclick=reset;
-  slider.oninput=()=>{sep=Number(slider.value)/100;draw()};
+  slider.oninput=()=>{if(playing)setPlaying(false);sep=Number(slider.value)/100;draw()};
   canvas.onkeydown=e=>{
     const keys={ArrowUp:()=>pitch-=.15,ArrowDown:()=>pitch+=.15,ArrowRight:()=>yaw+=.15,ArrowLeft:()=>yaw-=.15,'+':()=>resize(.2),'=':()=>resize(.2),'-':()=>resize(-.2),Home:reset};
     if(!Object.hasOwn(keys,e.key))return;

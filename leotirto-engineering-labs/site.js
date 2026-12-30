@@ -375,6 +375,9 @@ window.addEventListener('hashchange',route);
 
 // Load the 3D renderer only when a visitor asks for it.
 const models={
+  cellmatic:['cellmatic','The lift moves a plate between storage and a robotic handoff port.'],
+  transfer:['transfer','One actuator drives the telescoping slides and turns the carrier through a belt and pulley system.'],
+  delider:['delider','Paired leaf springs press the jaws against the lid as the plate lowers.'],
   wheel:['mecanum','Angled rollers let a Mecanum drive combine forward and sideways motion.'],
   pinion:['robot-lift','The pinion converts motor rotation into linear travel along the rack.'],
   gimbal:['handoff','Nested frames allow a support to tilt about two perpendicular axes.']
@@ -387,9 +390,10 @@ function selectPart(id){
   all('[data-model]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.model===id)));
   $('.model-controls a').href='#work-'+project;
   $('#model-info').textContent=desc+' Concept model, not to scale.';
+  stage.setAttribute('aria-label',$('[data-model="'+id+'"]').textContent+'. Drag or use arrow keys to rotate. Use plus and minus to zoom.');
   if(selectModel)selectModel(id);
   if(!picture.hidden){
-    picture.src='assets/'+id+'.webp?v=6';
+    picture.src='assets/'+(id==='cellmatic'?'cellmatic-motion':id)+'.webp?v=6';
     picture.alt=$('[data-model="'+id+'"]').textContent+' illustration';
     $('#model-info').textContent=desc+' Showing a static preview because the 3D viewer could not load.';
   }
@@ -401,19 +405,19 @@ function openStudio(btn){
   studio.scrollTop=0;
   selectPart(btn.dataset.part);
   if(!importing){
-    importing=import('./studio.js?v=6').then(module=>{
+    importing=import('./studio.js?v=7').then(module=>{
       selectModel=module.initStudio(stage);
       selectPart(activeModel);
     }).catch(()=>{
       selectModel=null;picture.hidden=false;
-      [stage,$('.stage-hint'),$('.zoom'),$('.model-controls label')].forEach(el=>el.hidden=true);
+      [stage,$('.stage-hint'),$('.zoom'),$('.model-controls label'),$('.studio-motion')].forEach(el=>el.hidden=true);
       selectPart(activeModel);
     });
   }
 }
 all('[data-part]').forEach(btn=>{
   btn.onclick=()=>openStudio(btn);
-  if(btn.classList.contains('corner'))btn.setAttribute('aria-label','Explore '+$('[data-model="'+btn.dataset.part+'"]').textContent+' in 3D');
+  if(btn.matches('.corner,.inline-3d'))btn.setAttribute('aria-label','Explore '+$('[data-model="'+btn.dataset.part+'"]').textContent+' in 3D');
 });
 all('[data-model]').forEach(b=>b.onclick=()=>selectPart(b.dataset.model));
 $('#exit').onclick=()=>studio.close();
@@ -565,7 +569,7 @@ async function preparePreview(box){
     canvas.width=1000;canvas.height=660;
     draw=x=>frameAt(x,canvas);
   }else{
-    const {initStudio}=await import('./studio.js?v=6');
+    const {initStudio}=await import('./studio.js?v=7');
     let render;
     draw=x=>{
       render ||= initStudio(canvas,key);
