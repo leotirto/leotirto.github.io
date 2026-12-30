@@ -224,7 +224,17 @@ function route(){
     return;
   }
   stories.forEach((s,i)=>s.hidden=i!==idx);
-  $('#counter').textContent='Project '+String(idx+1).padStart(2,'0')+' / '+String(stories.length).padStart(2,'0');
+  // Follow the filtered grid when the reader was opened there. A direct link
+  // or an experience entry still navigates the full portfolio.
+  const visible=opener?.closest('.project')
+    ? projects.filter(card=>!card.hidden).map(card=>card.querySelector('h3 a').hash)
+    : [];
+  const sequence=visible.includes(location.hash)?visible:stories.map(story=>'#'+story.id);
+  const position=sequence.indexOf(location.hash);
+  const next=stories[idx].querySelector('.next');
+  next.hidden=sequence.length<2;
+  next.href=sequence[(position+1)%sequence.length];
+  $('#counter').textContent='Project '+String(position+1).padStart(2,'0')+' / '+String(sequence.length).padStart(2,'0');
   dialog.setAttribute('aria-labelledby',stories[idx].querySelector('h2').id);
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;

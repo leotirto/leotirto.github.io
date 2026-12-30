@@ -467,11 +467,7 @@ h1 i{font-style:normal;color:var(--orange)}
 .grid .visual:has(.preview) .corner{z-index:2}
 .grid .visual:not(.active) .corner{box-shadow:0 1px 9px #211b1817}
 .grid .project:has(.case-link:hover) h3{color:var(--accent)}
-@media(min-width:1051px){
- #projects:has([data-filter=automation][aria-pressed=true]){display:grid;grid-template-columns:1fr 1fr;gap:0 5%}
- #projects:has([data-filter=automation][aria-pressed=true]) .section-top{grid-column:1/-1}
- #projects:has([data-filter=automation][aria-pressed=true]) :is(.grid,.archive){grid-template-columns:minmax(0,1fr);margin-top:0}
-}
+
 @media(max-width:1130px){
  .hero{--height:clamp(545px,64vw,690px)}
  .intro-copy p{max-width:39vw}
@@ -816,19 +812,6 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
   nav a[aria-current]{color:var(--accent)}
 }
 
-/* A wide feature keeps the entire stroke visible above the player. */
-.transfer-feature{
-  display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,1fr);
-  align-items:center;column-gap:clamp(28px,5vw,90px);grid-column:1/-1;
-  margin-bottom:clamp(30px,3.2vw,56px);padding-bottom:clamp(26px,3vw,50px)
-}
-.transfer-summary{max-width:490px}
-.transfer-summary .meta{margin:0 0 16px}
-.transfer-summary h3{font-size:clamp(28px,3.1vw,48px);line-height:1.08;letter-spacing:-.055em;text-wrap:balance}
-.transfer-summary h3 svg{width:1em;height:1em;max-width:35px;max-height:35px}
-.transfer-summary p{font-size:clamp(16px,1.22vw,20px);margin:18px 0 14px;max-width:45ch;text-wrap:pretty}
-.transfer-summary .transfer-detail{position:relative;min-height:44px;font-size:15px;font-weight:700;color:var(--accent)}
-.transfer-detail:hover{text-decoration:underline;text-underline-offset:4px}
 .transfer-player{position:relative;z-index:1;min-width:0}
 .transfer-scene{background:#f1f0ef;position:relative;border-radius:6px 6px 0 0;overflow:hidden}
 .transfer-player video{display:block;aspect-ratio:7/4;width:100%;height:auto;object-fit:contain}
@@ -853,18 +836,8 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
 :is(#work-transfer,#work-delider) .story-foot>span{color:var(--slate);font-size:13px}
 :is(#work-transfer,#work-delider) .story-foot a{white-space:nowrap}
 :is(#work-transfer,#work-delider) .story-text p+h3{margin-top:17px}
-@media screen and (max-width:860px){
-  .transfer-feature{column-gap:22px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
-  .transfer-summary h3{font-size:27px}
-  .transfer-summary p{font-size:15px;margin:12px 0 5px}
-  .transfer-summary .meta{margin-bottom:10px}
-}
+
 @media screen and (max-width:680px){
-  .transfer-feature{display:block}
-  .transfer-summary{margin-top:20px;max-width:none}
-  .transfer-summary h3{font-size:clamp(25px,6.5vw,31px)}
-  .transfer-summary p{max-width:none;font-size:16px}
-  .transfer-summary .meta{font-size:11px}
   .transfer-player .index{top:9px;left:10px;font-size:11px}
   .transfer-player figcaption{font-size:11px}
   .transfer-controls{padding:3px 5px 3px 10px;gap:6px}
@@ -884,10 +857,6 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
     max-height:max(100px,calc(var(--reading-height) - var(--bar) - 96px));
     background:#eee
   }
-  .transfer-feature{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr)}
-  .transfer-summary{margin-top:0}
-  .transfer-summary h3{font-size:24px}
-  .transfer-summary p{font-size:14px}
   :is(#work-transfer,#work-delider) .story-text h3{font-size:18px}
 }
 /* Preserve the player's scroll position even for an immediate tap on open. */
@@ -922,7 +891,7 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
   background:radial-gradient(ellipse at 50% 26%,#fff 4%,#f5f4f2 60%,#ecebe8)
 }
 .cellmatic-view img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
-#project-cellmatic img{transition:transform .45s ease;padding:2%}
+#project-cellmatic img{object-fit:contain;padding:3%;transition:transform .45s ease}
 #project-cellmatic .cellmatic-view:before{
   content:"";position:absolute;inset:85% 20% 3%;
   background:radial-gradient(closest-side,#29201940,transparent);filter:blur(6px);z-index:-1
@@ -959,4 +928,29 @@ footer .primary .icon path[stroke=white]{stroke:var(--button-color)}
 }
 @media(prefers-reduced-motion:reduce){
   #project-cellmatic .cellmatic-view img{transition:none;transform:none}
+}
+
+/* Keep the inline motion controls inside the same frame as the other project thumbnails. */
+.grid .transfer-player,.grid .cellmatic-view{aspect-ratio:1.62;min-height:0;min-width:0;width:100%;border-radius:4px}
+.grid .transfer-player{display:flex;flex-direction:column;background:#efeeec;overflow:hidden}
+.grid .transfer-scene{flex:1;min-height:0}
+.grid .transfer-player video{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
+.grid .transfer-player .index{top:10px;left:12px}
+.grid .transfer-controls{padding:0 4px 0 10px;min-height:44px;gap:6px}
+.grid .transfer-controls .transfer-play{font-size:13px;min-width:71px}
+.grid .transfer-controls .icon{width:17px;height:17px}
+.grid .transfer-controls input{width:0}
+#project-cellmatic .corner{z-index:2;min-height:36px;font-size:13px}
+#project-cellmatic .corner:hover{color:var(--accent)}
+.grid .project .meta{row-gap:4px}
+@media(max-width:760px),(pointer:coarse){
+ #project-cellmatic .corner{min-height:44px}
+}
+@media(max-width:580px){
+ .grid .transfer-player,.grid .cellmatic-view{aspect-ratio:1.50}
+}
+
+@media(max-width:1100px){
+ #project-cellmatic .corner{width:44px;min-height:44px}
+ #project-cellmatic .corner span{display:none}
 }
